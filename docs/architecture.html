@@ -266,7 +266,16 @@ th { color: var(--text); }
     </section>
     <section class="decision">
       <h3>Structured reliability diagnostics</h3>
-      <p><span class="badge badge-green">Source-backed</span> A closed stage allowlist records actionable inventory, permission, activation, and hotkey failures at the persistent error level. Stage identifiers and optional numeric AX/OSStatus codes are public; app names, shortcut names, roles, process identifiers, and unexpected error descriptions are explicitly private. Candidate counts and deferred-modifier-check commits are public at the default persistent level; a deferred commit records that the recovery path ran, not when the release happened. Non-actionable AX timeout-configuration warnings and ordinary lifecycle/status messages retain the existing private diagnostic path to avoid noisy production failure logs. No logs are uploaded or stored separately by the app (<code>Diagnostics.swift: logFailure, logCandidateCounts, logDeferredModifierCommit, logOverlayLatency</code>, <code>WindowInventoryService.swift: candidates(for:), windows(for:appName:)</code>, <code>WindowActivationService.swift: activate(_:), setBooleanAttribute</code>, <code>AppDelegate.swift</code>).</p>
+      <p><span class="badge badge-green">Source-backed</span> A closed stage allowlist records inventory, permission, activation, and hotkey failures
+        at the persistent error level, including AX messaging-timeout setup and reset failures.
+        Stage identifiers and optional numeric AX/OSStatus codes are public; app names, shortcut names, roles, process identifiers,
+        and unexpected error descriptions are explicitly private, including application names on timeout failures.
+        Candidate counts and deferred-modifier-check commits are public at the default persistent level;
+        a deferred commit records that the recovery path ran, not when the release happened.
+        Ordinary lifecycle/status messages retain the existing diagnostic path. No logs are uploaded or stored separately by the app
+        (<code>Diagnostics.swift: logFailure, logCandidateCounts, logDeferredModifierCommit, logOverlayLatency</code>,
+        <code>WindowInventoryService.swift: candidates(for:), windows(for:appName:)</code>,
+        <code>WindowActivationService.swift: activate(_:), setBooleanAttribute</code>, <code>AppDelegate.swift</code>).</p>
     </section>
     <section class="decision">
       <h3>Preset-based Switcher Shortcut configuration</h3>

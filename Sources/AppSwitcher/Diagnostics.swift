@@ -5,6 +5,8 @@ enum Diagnostics {
     enum FailureStage: String {
         case sessionPermissionDenied = "session-permission-denied"
         case activationPermissionDenied = "activation-permission-denied"
+        case activationValidationTimeoutFailed = "activation-validation-timeout-failed"
+        case activationTimeoutResetFailed = "activation-timeout-reset-failed"
         case activationWindowUnavailable = "activation-window-unavailable"
         case activationValidationIndeterminate = "activation-validation-indeterminate"
         case activationAppActivateFailed = "activation-app-activate-failed"
@@ -13,6 +15,7 @@ enum Diagnostics {
         case activationSetMainFailed = "activation-set-main-failed"
         case activationSetFocusedFailed = "activation-set-focused-failed"
         case inventoryWindowsUnavailable = "inventory-windows-unavailable"
+        case inventoryTimeoutFailed = "inventory-timeout-failed"
         case hotKeyInstallHandlerFailed = "hotkey-install-handler-failed"
         case hotKeyRegisterFailed = "hotkey-register-failed"
         case hotKeyRestoreFailed = "hotkey-restore-failed"

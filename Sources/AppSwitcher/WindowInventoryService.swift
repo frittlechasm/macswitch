@@ -21,7 +21,11 @@ final class WindowInventoryService {
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
         let timeoutResult = AXUIElementSetMessagingTimeout(appElement, 0.25)
         if timeoutResult != .success {
-            Diagnostics.log("Failed to set AX messaging timeout for \(app.localizedName ?? "unknown app"): \(timeoutResult.rawValue)")
+            Diagnostics.logFailure(
+                .inventoryTimeoutFailed,
+                errorCode: timeoutResult.rawValue,
+                privateContext: app.localizedName
+            )
         }
 
         guard let windows = windows(for: appElement, appName: app.localizedName) else {

@@ -12,13 +12,21 @@ final class WindowActivationService {
     func activate(_ candidate: WindowCandidate) {
         let timeoutResult = AXUIElementSetMessagingTimeout(candidate.axWindow, 0.25)
         if timeoutResult != .success, timeoutResult != .invalidUIElement {
-            Diagnostics.log("Failed to set AX validation timeout for \(candidate.appName): \(timeoutResult.rawValue)")
+            Diagnostics.logFailure(
+                .activationValidationTimeoutFailed,
+                errorCode: timeoutResult.rawValue,
+                privateContext: candidate.appName
+            )
         }
 
         let windowAvailability = availability(of: candidate.axWindow)
         let timeoutResetResult = AXUIElementSetMessagingTimeout(candidate.axWindow, 0)
         if timeoutResetResult != .success, timeoutResetResult != .invalidUIElement {
-            Diagnostics.log("Failed to reset AX messaging timeout for \(candidate.appName): \(timeoutResetResult.rawValue)")
+            Diagnostics.logFailure(
+                .activationTimeoutResetFailed,
+                errorCode: timeoutResetResult.rawValue,
+                privateContext: candidate.appName
+            )
         }
 
         switch windowAvailability {
