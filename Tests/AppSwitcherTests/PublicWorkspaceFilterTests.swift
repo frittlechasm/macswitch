@@ -12,24 +12,12 @@ import XCTest
 private let processIdentifier: pid_t = 42
 
 #if canImport(Testing)
-@Test func elevatedWindowCannotConsumeOrdinaryCandidate() {
-    #expect(filteredIDsWhenElevatedPrecedesOrdinary() == ["vscode"])
+@Test func onlyOrdinaryWindowsDetermineCandidateOrder() {
+    #expect(filteredIDsInVisibleWindowOrder() == ["front", "back"])
 }
 
-@Test func elevatedWindowIsNotReturnedAsCandidate() {
-    #expect(filteredIDsForElevatedWindow() == [])
-}
-
-@Test func layerZeroCandidatesPreserveFrontToBackOrder() {
-    #expect(filteredIDsInVisibleWindowOrder() == ["back", "front"])
-}
-
-@Test func matchingUsesProcessAndStrongestOverlap() {
-    #expect(filteredIDsForProcessAndOverlap() == ["strongest-same-process"])
-}
-
-@Test func equalMatchesPreserveCandidateOrderAndAreConsumedOnce() {
-    #expect(filteredIDsForEqualMatches() == ["first", "second"])
+@Test func matchingConsumesStrongestSameProcessCandidatesInTieOrder() {
+    #expect(filteredIDsForCompetingMatches() == ["first", "second"])
 }
 
 @Test func matchingRequiresMoreThanHalfOverlap() {
@@ -37,24 +25,12 @@ private let processIdentifier: pid_t = 42
 }
 #elseif canImport(XCTest)
 final class PublicWorkspaceFilterTests: XCTestCase {
-    func testElevatedWindowCannotConsumeOrdinaryCandidate() {
-        XCTAssertEqual(filteredIDsWhenElevatedPrecedesOrdinary(), ["vscode"])
+    func testOnlyOrdinaryWindowsDetermineCandidateOrder() {
+        XCTAssertEqual(filteredIDsInVisibleWindowOrder(), ["front", "back"])
     }
 
-    func testElevatedWindowIsNotReturnedAsCandidate() {
-        XCTAssertEqual(filteredIDsForElevatedWindow(), [])
-    }
-
-    func testLayerZeroCandidatesPreserveFrontToBackOrder() {
-        XCTAssertEqual(filteredIDsInVisibleWindowOrder(), ["back", "front"])
-    }
-
-    func testMatchingUsesProcessAndStrongestOverlap() {
-        XCTAssertEqual(filteredIDsForProcessAndOverlap(), ["strongest-same-process"])
-    }
-
-    func testEqualMatchesPreserveCandidateOrderAndAreConsumedOnce() {
-        XCTAssertEqual(filteredIDsForEqualMatches(), ["first", "second"])
+    func testMatchingConsumesStrongestSameProcessCandidatesInTieOrder() {
+        XCTAssertEqual(filteredIDsForCompetingMatches(), ["first", "second"])
     }
 
     func testMatchingRequiresMoreThanHalfOverlap() {
@@ -63,71 +39,33 @@ final class PublicWorkspaceFilterTests: XCTestCase {
 }
 #endif
 
-private func filteredIDsWhenElevatedPrecedesOrdinary() -> [String] {
-    let frame = CGRect(x: 10, y: 20, width: 800, height: 600)
-    let candidate = makeCandidate(id: "vscode", frame: frame)
-    let visibleWindows = [
-        makeVisibleWindow(frame: frame, layer: 3),
-        makeVisibleWindow(frame: frame, layer: 0)
-    ]
-
-    let result = PublicWorkspaceFilter().filter([candidate], visibleWindows: visibleWindows)
-    return result.map(\.id)
-}
-
-private func filteredIDsForElevatedWindow() -> [String] {
-    let pictureInPicture = makeCandidate(
-        id: "picture-in-picture",
-        frame: CGRect(x: 700, y: 20, width: 320, height: 180)
-    )
-    let visibleWindows = [
-        makeVisibleWindow(frame: pictureInPicture.frame, layer: 3)
-    ]
-
-    let result = PublicWorkspaceFilter().filter([pictureInPicture], visibleWindows: visibleWindows)
-    return result.map(\.id)
-}
-
 private func filteredIDsInVisibleWindowOrder() -> [String] {
     let front = makeCandidate(id: "front", frame: CGRect(x: 0, y: 0, width: 500, height: 500))
     let back = makeCandidate(id: "back", frame: CGRect(x: 600, y: 0, width: 500, height: 500))
+    let floating = makeCandidate(id: "floating", frame: CGRect(x: 1200, y: 0, width: 320, height: 180))
     let visibleWindows = [
-        makeVisibleWindow(frame: front.frame, layer: 5),
-        makeVisibleWindow(frame: back.frame, layer: 0),
-        makeVisibleWindow(frame: front.frame, layer: 0)
+        makeVisibleWindow(frame: floating.frame, layer: 3),
+        makeVisibleWindow(frame: back.frame, layer: 5),
+        makeVisibleWindow(frame: front.frame, layer: 0),
+        makeVisibleWindow(frame: back.frame, layer: 0)
     ]
 
-    let result = PublicWorkspaceFilter().filter([front, back], visibleWindows: visibleWindows)
+    let result = PublicWorkspaceFilter().filter([back, front, floating], visibleWindows: visibleWindows)
     return result.map(\.id)
 }
 
-private func filteredIDsForProcessAndOverlap() -> [String] {
-    let visibleFrame = CGRect(x: 0, y: 0, width: 100, height: 100)
-    let candidates = [
-        makeCandidate(id: "perfect-other-process", frame: visibleFrame, processID: 7),
-        makeCandidate(id: "weaker-same-process", frame: CGRect(x: 10, y: 0, width: 100, height: 100)),
-        makeCandidate(id: "strongest-same-process", frame: visibleFrame)
-    ]
-
-    let result = PublicWorkspaceFilter().filter(
-        candidates,
-        visibleWindows: [makeVisibleWindow(frame: visibleFrame, layer: 0)]
-    )
-    return result.map(\.id)
-}
-
-private func filteredIDsForEqualMatches() -> [String] {
+private func filteredIDsForCompetingMatches() -> [String] {
     let frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+    let bestFrame = frame.offsetBy(dx: 5, dy: 0)
     let candidates = [
-        makeCandidate(id: "first", frame: frame),
-        makeCandidate(id: "second", frame: frame)
+        makeCandidate(id: "perfect-other-process", frame: frame, processID: 7),
+        makeCandidate(id: "weaker", frame: frame.offsetBy(dx: 20, dy: 0)),
+        makeCandidate(id: "first", frame: bestFrame),
+        makeCandidate(id: "second", frame: bestFrame)
     ]
-    let visibleWindows = [
-        makeVisibleWindow(frame: frame, layer: 0),
-        makeVisibleWindow(frame: frame, layer: 0)
-    ]
+    let window = makeVisibleWindow(frame: frame, layer: 0)
 
-    let result = PublicWorkspaceFilter().filter(candidates, visibleWindows: visibleWindows)
+    let result = PublicWorkspaceFilter().filter(candidates, visibleWindows: [window, window])
     return result.map(\.id)
 }
 
