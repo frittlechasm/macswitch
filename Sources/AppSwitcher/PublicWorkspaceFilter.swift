@@ -7,11 +7,13 @@ struct VisibleWindowSnapshot {
 }
 
 final class PublicWorkspaceFilter {
-    /// Keeps candidates that appear in the public on-screen window list, ordered front-to-back.
-    func filter(_ candidates: [WindowCandidate]) -> [WindowCandidate] {
-        filter(candidates, visibleWindows: currentVisibleWindows())
+    /// Returns the processes that own an ordinary layer-zero visible window. `filter` can only return
+    /// candidates from these processes, so inventory can skip Accessibility queries for every other app.
+    func candidateProcessIdentifiers(in visibleWindows: [VisibleWindowSnapshot]) -> Set<pid_t> {
+        Set(visibleWindows.filter { $0.layer == 0 }.map(\.processIdentifier))
     }
 
+    /// Keeps candidates that appear in the public on-screen window list, ordered front-to-back.
     /// Matches only ordinary layer-zero windows so elevated windows cannot hide or become candidates.
     func filter(
         _ candidates: [WindowCandidate],
@@ -47,7 +49,7 @@ final class PublicWorkspaceFilter {
     }
 
     /// Reads the current workspace's visible windows from Core Graphics window-server metadata.
-    private func currentVisibleWindows() -> [VisibleWindowSnapshot] {
+    func currentVisibleWindows() -> [VisibleWindowSnapshot] {
         let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
         guard let windowInfo = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else {
             return []

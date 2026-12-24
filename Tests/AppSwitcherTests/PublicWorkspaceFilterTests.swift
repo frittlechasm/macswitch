@@ -23,6 +23,10 @@ private let processIdentifier: pid_t = 42
 @Test func matchingRequiresMoreThanHalfOverlap() {
     #expect(filteredIDsAtThreshold() == [])
 }
+
+@Test func processPrefilterDoesNotChangeFilterResult() {
+    #expect(filteredIDsWithAndWithoutProcessPrefilter() == [["ordinary"], ["ordinary"], ["ordinary"]])
+}
 #elseif canImport(XCTest)
 final class PublicWorkspaceFilterTests: XCTestCase {
     func testOnlyOrdinaryWindowsDetermineCandidateOrder() {
@@ -35,6 +39,10 @@ final class PublicWorkspaceFilterTests: XCTestCase {
 
     func testMatchingRequiresMoreThanHalfOverlap() {
         XCTAssertEqual(filteredIDsAtThreshold(), [])
+    }
+
+    func testProcessPrefilterDoesNotChangeFilterResult() {
+        XCTAssertEqual(filteredIDsWithAndWithoutProcessPrefilter(), [["ordinary"], ["ordinary"], ["ordinary"]])
     }
 }
 #endif
@@ -83,6 +91,30 @@ private func filteredIDsAtThreshold() -> [String] {
     return result.map(\.id)
 }
 
+/// Inventory skips apps outside `candidateProcessIdentifiers`. Only layer-zero owners may pass that prefilter,
+/// and it must never change what `filter` returns. Returns: unfiltered result, prefiltered IDs, prefiltered result.
+private func filteredIDsWithAndWithoutProcessPrefilter() -> [[String]] {
+    let frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+    let candidates = [
+        makeCandidate(id: "elevated-only", frame: frame, processID: 7),
+        makeCandidate(id: "ordinary", frame: frame),
+        makeCandidate(id: "off-screen", frame: frame, processID: 9)
+    ]
+    let visibleWindows = [
+        makeVisibleWindow(frame: frame, layer: 3, processID: 7),
+        makeVisibleWindow(frame: frame, layer: 0)
+    ]
+
+    let filter = PublicWorkspaceFilter()
+    let processIdentifiers = filter.candidateProcessIdentifiers(in: visibleWindows)
+    let prefiltered = candidates.filter { processIdentifiers.contains($0.processIdentifier) }
+    return [
+        filter.filter(candidates, visibleWindows: visibleWindows).map(\.id),
+        prefiltered.map(\.id),
+        filter.filter(prefiltered, visibleWindows: visibleWindows).map(\.id)
+    ]
+}
+
 private func makeCandidate(
     id: String,
     frame: CGRect,
@@ -100,9 +132,13 @@ private func makeCandidate(
     )
 }
 
-private func makeVisibleWindow(frame: CGRect, layer: Int) -> VisibleWindowSnapshot {
+private func makeVisibleWindow(
+    frame: CGRect,
+    layer: Int,
+    processID: pid_t = processIdentifier
+) -> VisibleWindowSnapshot {
     VisibleWindowSnapshot(
-        processIdentifier: processIdentifier,
+        processIdentifier: processID,
         frame: frame,
         layer: layer
     )

@@ -3,9 +3,11 @@ import ApplicationServices
 import CoreGraphics
 
 final class WindowInventoryService {
-    /// Builds a fresh list of switchable windows from currently running regular apps.
-    func snapshot() -> [WindowCandidate] {
-        NSWorkspace.shared.runningApplications.flatMap(candidates(for:))
+    /// Builds a fresh list of switchable windows from running regular apps in `processIdentifiers`.
+    func snapshot(processIdentifiers: Set<pid_t>) -> [WindowCandidate] {
+        NSWorkspace.shared.runningApplications
+            .filter { processIdentifiers.contains($0.processIdentifier) }
+            .flatMap(candidates(for:))
     }
 
     /// Returns Accessibility-backed window candidates for one foreground-capable app.

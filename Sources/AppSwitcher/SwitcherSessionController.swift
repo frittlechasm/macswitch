@@ -84,11 +84,15 @@ final class SwitcherSessionController {
         }
 
         let inventoryStartedAt = ProcessInfo.processInfo.systemUptime
-        let rawCandidates = inventoryService.snapshot()
+        // One window-server read limits Accessibility inventory to apps with on-screen windows and feeds the filter.
+        let visibleWindows = workspaceFilter.currentVisibleWindows()
+        let rawCandidates = inventoryService.snapshot(
+            processIdentifiers: workspaceFilter.candidateProcessIdentifiers(in: visibleWindows)
+        )
         let inventoryCompletedAt = ProcessInfo.processInfo.systemUptime
 
         let filteringStartedAt = ProcessInfo.processInfo.systemUptime
-        candidates = workspaceFilter.filter(rawCandidates)
+        candidates = workspaceFilter.filter(rawCandidates, visibleWindows: visibleWindows)
         let filteringCompletedAt = ProcessInfo.processInfo.systemUptime
 
         Diagnostics.logCandidateCounts(raw: rawCandidates.count, currentWorkspace: candidates.count)
